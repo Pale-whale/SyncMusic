@@ -39,7 +39,7 @@ from datetime import datetime
 from typing import Any
 
 from syncmusic.base.capabilities import DeviceCapabilities, PathRules
-from syncmusic.core import books
+from syncmusic.core import books, featured
 from syncmusic.core.manifest import is_external
 from syncmusic.core.models import (
     ActionKind,
@@ -447,6 +447,8 @@ def plan_sync(
     tracks = with_disc_totals(
         {t.ref.key(): t for snap in snapshots.values() for t in snap.tracks.values()}
     )
+    # the credits as the device gets them, after the disc totals (their album key may use the artist)
+    tracks = {k: featured.apply(t, device.sync.featured_artists) for k, t in tracks.items()}
     selected = selection.items
     if device.sync.combine_audiobooks:  # a multi-file audiobook as one book with chapters
         by_part: dict[str, Track] = {}

@@ -152,6 +152,7 @@ templates for every media kind.
 | `use_existing_mount` | `true` | A player another program already mounted is used through that mount, never mounted a second time. Off: such a player is refused until the other mount is gone. An eject after a sync leaves another program's mount alone unless `unmount_foreign` is on; eject it from the device page instead. |
 | `stay_ready` | `false` | Stay ready between syncs: the device stays connected but is unmounted whenever no sync or view has used it for about 20 seconds, so it can be unplugged or switched off at any time without damage. Syncs on request, on a schedule or on library changes mount it again by themselves. The device page and sidebar show *Ready - safe to unplug*. An eject after the sync still wins. Disk devices only. |
 | `combine_audiobooks` | on for iPods | A multi-file audiobook becomes one `.m4b` with chapters. |
+| `featured_artists` | `keep` | “Artist A feat. Artist B” in a track's artist: `keep` it, `title` (the track goes under Artist A as “Song (feat. Artist B)”) or `drop` (under Artist A, the title unchanged). The album artist names the main artist; without it, only feat., ft. and featuring split. The library is not changed. |
 | `playlist_conflicts` | `ask` | A playlist changed on both sides, or a player playlist named like a library one: `ask`, `merge`, `replace` (device wins), `ignore` (library wins), `rename`. |
 | `backup_device_db` | off | Keep a copy of the device's database before each sync. |
 | `backup_keep` | 5 | How many of those copies to keep. |

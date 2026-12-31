@@ -180,6 +180,21 @@ def test_plan_shows_metadata_old_and_new():
     assert a.changes == []
 
 
+def test_featured_artists_reach_an_ipod_as_a_metadata_update():
+    """featured_artists turned on: a track already on an iPod is a metadata update, kept once written"""
+    one = track("1", title="Song", artist="Artist A feat. Artist B", album_artist="Artist A")
+    device = _device(sync={"featured_artists": "title"})
+    m = _manifest([_entry(one, Chain([]), IPOD_CAPS, meta=meta_snapshot(one))])
+    (a,) = _plan(device, [one], m, caps=IPOD_CAPS).actions
+    assert a.kind is ActionKind.UPDATE_META and a.size_delta == 0
+    assert {(c.field, c.old, c.new) for c in a.changes} == {
+        ("artist", "Artist A feat. Artist B", "Artist A"),
+        ("title", "Song", "Song (feat. Artist B)"),
+    }
+    written = _manifest([_entry(a.item.track, Chain([]), IPOD_CAPS)])
+    assert _kinds(_plan(device, [one], written, caps=IPOD_CAPS)) == {"1": "keep"}
+
+
 def test_unplayed_episode_is_no_position_change():
     """none, 0:00 and a few seconds are all "not started" - no 'position (none) → 0' row either
     way; 0 → 12:30 still is a change."""

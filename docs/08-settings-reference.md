@@ -174,6 +174,7 @@ together. The search box at the top of *Settings* and of a device's *Settings* t
 | Setting | What it does |
 |---|---|
 | Combine audiobooks | A book of several files goes onto the device as one .m4b with a chapter per file (books above 3.8 GB as parts). Off: the files stay in the book's folder. Changing it replaces the book on the next sync. Default: on for an iPod, off for other players. |
+| Featured artists | Players that browse by artist list “Artist A feat. Artist B” as an artist of its own; an iPod never uses the album artist instead. Move them to the title: the track goes under Artist A as “Song (feat. Artist B)”. Remove them: under Artist A as “Song”. The album artist tells which name is the main artist, so a band like “Bread & Butter” stays whole; without it, only feat., ft. and featuring split a name. The library keeps its tags. Changing it updates those tracks at the next sync; on an iPod only its database is rewritten. |
 
 ### Reverse sync
 

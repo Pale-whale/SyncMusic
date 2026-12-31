@@ -413,6 +413,9 @@ class ReverseSyncSettings(BaseModel):
 COMBINE_AUDIOBOOKS_TYPES = frozenset({"ipod"})
 
 
+FeaturedArtists = Literal["keep", "title", "drop"]
+
+
 class SyncSettings(BaseModel):
     rating_priority: Literal["device", "library"] = "device"
     backup_device_db: bool = False
@@ -457,6 +460,9 @@ class SyncSettings(BaseModel):
     # a multi-file audiobook as one chaptered .m4b; the default comes from the device type when the
     # device is created (stock iPod yes - it shows every file as a book -, the others no)
     combine_audiobooks: bool = False
+    # "Artist A feat. Artist B" under Artist A on the device, for players that browse by artist alone (a
+    # stock iPod): the others go into the title or are dropped; the library keeps its tags (core/featured.py)
+    featured_artists: FeaturedArtists = "keep"
     # eject the device when a sync finished successfully: never, after a full sync, after any sync
     # incl. updates - so it can be unplugged right away
     eject_after: Literal["off", "full", "any"] = "off"

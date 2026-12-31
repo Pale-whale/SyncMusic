@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from syncmusic.core import featured
 from syncmusic.core import manifest as manifest_io
 from syncmusic.core.models import (
     ItemRef,
@@ -88,6 +89,20 @@ def test_no_relink_for_other_duration_empty_library_or_no_meta() -> None:
     assert find_relinks(m, _snap()) == {}
     m.items["lib/a1"].meta = {}
     assert find_relinks(m, _snap(_track("b1", "Без бою"))) == {}
+
+
+def test_entries_written_either_way_with_featured_artists_are_relinked() -> None:
+    """entries written before and after featured_artists was turned on both find their new item id"""
+
+    def song(item: str, title: str) -> Track:
+        credit = {"artist": "Артист feat. Гість", "album_artist": "Артист"}
+        return _track(item, title).model_copy(update=credit)
+
+    m = _manifest(song("a1", "Без бою"))
+    m.items["lib/a2"] = _entry(featured.apply(song("a2", "Мовчати"), "title"))
+    snap = _snap(song("b1", "Без бою"), song("b2", "Мовчати"))
+    assert find_relinks(m, snap, "title") == {"lib/a1": "lib/b1", "lib/a2": "lib/b2"}
+    assert find_relinks(m, snap) == {"lib/a1": "lib/b1"}  # setting off: the library's form only
 
 
 async def test_plan_relinks_instead_of_copying_again(env, tmp_path):  # noqa: F811

@@ -46,7 +46,14 @@ from syncmusic.base.feedback import FeedbackSink
 from syncmusic.base.library import Library
 from syncmusic.base.progress import on_progress
 from syncmusic.core import contents as player_contents
-from syncmusic.core import device_templates, plan_view, planprogress, registry, update_status
+from syncmusic.core import (
+    device_templates,
+    featured,
+    plan_view,
+    planprogress,
+    registry,
+    update_status,
+)
 from syncmusic.core import health as storage_health
 from syncmusic.core import lease as device_lease
 from syncmusic.core import manifest as manifest_io
@@ -2685,7 +2692,7 @@ class SyncService:
         if manifest is not None and foreign_manifest(manifest, cfg):
             # another registration's device: re-linked only in this plan's copy, written once the take-over is
             # confirmed (otherwise every item whose library id changed would be added again next to it)
-            foreign_relinks = find_relinks(manifest, snaps)
+            foreign_relinks = find_relinks(manifest, snaps, cfg.sync.featured_artists)
             apply_relinks(manifest, foreign_relinks)
             relinked = len(foreign_relinks)
         snaps.update(await self._managed_snapshots(cfg, manifest, attached))
@@ -2852,8 +2859,9 @@ class SyncService:
             if e.source_state != t.source_state and e.audio_id:
                 # only the timestamp moved: kept as it is, the audio is not asked for. A server upgrade can touch
                 # every song at once (Navidrome 0.66 stores its times in a new format)
+                shown = featured.apply(t, cfg.sync.featured_artists)  # the metadata the entry holds
                 if not (
-                    touched_only(e.source_state, t.source_state) and e.meta_hash == meta_hash(t)
+                    touched_only(e.source_state, t.source_state) and e.meta_hash == meta_hash(shown)
                 ):
                     wanted.append(t)
             elif (
@@ -3436,7 +3444,7 @@ class SyncService:
         device, with the listening data still waiting for them. Returns how many moved."""
         if manifest is None or foreign_manifest(manifest, cfg):
             return 0
-        relinks = find_relinks(manifest, snaps)
+        relinks = find_relinks(manifest, snaps, cfg.sync.featured_artists)
         if not relinks:
             return 0
         apply_relinks(manifest, relinks)

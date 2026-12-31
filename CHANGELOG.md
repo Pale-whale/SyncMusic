@@ -5,6 +5,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Featured artists** (a device's *Settings → Safety and writing → Advanced*): “Artist A feat. Artist B” no longer shows up as an artist of its own on the player - a stock iPod never uses the album artist instead. **Move them to the title** puts the track under Artist A as “Song (feat. Artist B)”, before a version in brackets (“Song (feat. Artist B) (Radio Edit)”); **Remove them** puts it under Artist A as “Song”. The album artist tells which name is the main artist, wherever the credit names it, so a band like “Bread & Butter” stays whole; without it, only feat., ft. and featuring split a name. The library keeps its tags. Off by default; changing it updates those tracks at the next sync (on an iPod only its database is rewritten, and the artist's sort name follows).
+
 ## [0.2.7] - 2026-12-26
 
 ### Added

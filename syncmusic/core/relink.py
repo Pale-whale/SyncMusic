@@ -6,7 +6,9 @@ the same files under new item ids. Without this step every managed item of that 
 and the next sync would copy the whole library again next to it. `relink` finds, per library, the manifest entries
 whose id the library no longer has and the library items no entry holds, pairs them by the metadata the entry was
 written with (kind, title, artist, album, track and disc number) and the duration (±2 s), and moves the entries to
-the new ids: the files stay, their listening-data baselines go along. Only one-to-one pairs are re-linked; an entry
+the new ids: the files stay, their listening-data baselines go along. An item is paired by its metadata both as the
+library has it and as the device's `featured_artists` gives it (core/featured.py): entries written before the
+setting changed keep the other form until their next update. Only one-to-one pairs are re-linked; an entry
 that fits several new items (or an item several entries) is left as it is.
 """
 
@@ -14,7 +16,15 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from syncmusic.core.models import ItemRef, LibrarySnapshot, Manifest, ManifestEntry, Track
+from syncmusic.core import featured
+from syncmusic.core.models import (
+    FeaturedArtists,
+    ItemRef,
+    LibrarySnapshot,
+    Manifest,
+    ManifestEntry,
+    Track,
+)
 from syncmusic.core.planner import meta_snapshot
 
 MATCH_FIELDS = ("kind", "title", "artist", "album", "track_no", "disc_no")
@@ -30,7 +40,11 @@ def _close(entry: ManifestEntry, track: Track) -> bool:
     return a is None or b is None or abs(a - b) <= DURATION_TOLERANCE_S
 
 
-def find_relinks(manifest: Manifest, snapshots: Mapping[str, LibrarySnapshot]) -> dict[str, str]:
+def find_relinks(
+    manifest: Manifest,
+    snapshots: Mapping[str, LibrarySnapshot],
+    featured_artists: FeaturedArtists = "keep",
+) -> dict[str, str]:
     """Old item key -> new item key for the entries that can be moved (see the module doc)."""
     out: dict[str, str] = {}
     for lib_id, snap in snapshots.items():
@@ -46,7 +60,9 @@ def find_relinks(manifest: Manifest, snapshots: Mapping[str, LibrarySnapshot]) -
         fresh: dict[tuple[str, ...], list[Track]] = {}
         for t in snap.tracks.values():
             if t.ref.key() not in manifest.items:
-                fresh.setdefault(_sig(meta_snapshot(t)), []).append(t)
+                shown = featured.apply(t, featured_artists)
+                for sig in {_sig(meta_snapshot(t)), _sig(meta_snapshot(shown))}:
+                    fresh.setdefault(sig, []).append(t)
         claims: dict[str, list[str]] = {}  # new key -> old keys that fit it
         pick: dict[str, str] = {}
         for key, entry in stale:

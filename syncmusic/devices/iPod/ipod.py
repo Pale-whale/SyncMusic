@@ -33,6 +33,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from syncmusic.base.capabilities import CoverSpec, DeviceCapabilities, PathRules
 from syncmusic.base.device import Device, DeviceSession, ProbeResult
+from syncmusic.core import featured
 from syncmusic.core import manifest as manifest_io
 from syncmusic.core.models import (
     DeviceContents,
@@ -772,6 +773,7 @@ class IPod(Device):
             for attr, key in SORT_FIELDS.items():  # pygpod's add_track takes no sort names or BPM
                 if own.get(key):
                     setattr(t, attr, own[key][0])
+            self._main_artist_sort(t)
             if _int(own.get("bpm")):
                 t.bpm = _int(own.get("bpm"))
             return t
@@ -861,6 +863,16 @@ class IPod(Device):
         for attr in ("time_released", "description"):  # spoken word only
             if attr in tags and getattr(t, attr) != tags[attr]:
                 setattr(t, attr, tags[attr])
+        self._main_artist_sort(t)
+
+    def _main_artist_sort(self, t: Any) -> None:
+        """With `featured_artists` on, the sort name loses the others like the artist ("Artist B feat. Artist A" →
+        "Artist A" on an album of Artist A): the credit's sort name would list Artist A twice in the Artists menu."""
+        if self.config.sync.featured_artists == "keep":
+            return
+        split = featured.split_credit(t.sort_artist, t.sort_albumartist)
+        if split is not None:
+            t.sort_artist = split[0]
 
     async def set_position(
         self, s: DeviceSession, ref: DeviceTrackRef, position_s: float, finished: bool = False

@@ -533,6 +533,33 @@ async def test_itunesdb_entry_gets_the_files_own_tags(tmp_path):
     )
 
 
+async def test_featured_artists_take_the_others_off_the_artist_sort_name(tmp_path):
+    """featured_artists on: the sort name loses the others like the artist; off: as the file has it"""
+    from pygpod import Database
+
+    from syncmusic.core.models import Manifest, ManifestHeader, SyncSettings
+
+    dev = _dev(tmp_path)
+    item = _ipod_item(tmp_path, "Пісня", "Гість feat. Артист")
+    s = await dev.begin()
+    ref = await dev.put_track(s, item)
+    await dev.commit(s, Manifest(header=ManifestHeader(device_id=dev.id)))
+    shown = item.track.model_copy(update={"artist": "Артист", "album_artist": "Артист"})
+
+    async def update(mode: str) -> tuple[str, str]:
+        dev.config = dev.config.model_copy(update={"sync": SyncSettings(featured_artists=mode)})
+        s = await dev.begin()
+        t = s.data["by_dbid"][ref.device_ref]
+        t.sort_artist, t.sort_albumartist = "Гість feat. Артист", "Артист"  # as the file had them
+        await dev.update_metadata(s, ref, shown)
+        await dev.commit(s, Manifest(header=ManifestHeader(device_id=dev.id)))
+        t = Database(str(dev.mount)).tracks[0]
+        return t.artist, t.sort_artist
+
+    assert await update("keep") == ("Артист", "Гість feat. Артист")
+    assert await update("title") == ("Артист", "Артист")
+
+
 async def test_a_checkpoint_commit_keeps_the_session_open(tmp_path):
     """the applier commits mid-session; tracks added and removed after it reach the next commit, and a
     session lost after the checkpoint would leave the checkpoint's tracks in the database."""
