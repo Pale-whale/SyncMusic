@@ -775,10 +775,7 @@ class ClientDevice(FileDeviceMixin, Device):
         edits = sorted(
             (e for e in log.pending if e.type == "playlist_edit"), key=lambda e: (e.when(), e.seq)
         )
-        lists = {
-            name: [manifest.items[k].path for k in refs if k in manifest.items]
-            for name, refs in manifest.playlist_refs.items()
-        }
+        lists = manifest.synced_playlists()
         by_file: dict[str, str] = {}
         from syncmusic.devices import paths as device_paths
 

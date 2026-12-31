@@ -967,6 +967,13 @@ class Manifest(BaseModel):
     def by_device_ref(self) -> dict[str, ManifestEntry]:
         return {e.device_ref: e for e in self.items.values()}
 
+    def synced_playlists(self) -> dict[str, list[str]]:
+        """Each playlist as last synced (its merge base) as device paths: a device's lists before its own edits."""
+        return {
+            name: [self.items[k].path for k in refs if k in self.items]
+            for name, refs in self.playlist_refs.items()
+        }
+
 
 class DeviceStats(BaseModel):
     """Listening data a device already holds for a file it cannot be told about (Rockbox's tagcache keeps

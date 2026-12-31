@@ -486,12 +486,13 @@ class IPod(Device):
         }
 
     async def read_playlists(self, manifest: Manifest) -> dict[str, list[str]] | None:
-        """On-The-Go playlists made on the iPod go back to the library (the iPod cannot edit other playlists)."""
+        """On-The-Go playlists made on the iPod go back to the library; the others are as the last sync wrote them
+        (the iPod cannot edit them), so none is reported deleted on the device."""
 
         def work() -> dict[str, list[str]]:
             return self._otg_names(self._open_db()) if self._has_db() else {}
 
-        return await asyncio.to_thread(work)
+        return {**manifest.synced_playlists(), **await asyncio.to_thread(work)}
 
     async def remove_playlists(self, s: DeviceSession, names: list[str]) -> None:
         """On-The-Go playlists saved to a library are cleared at the next database write; those not saved yet

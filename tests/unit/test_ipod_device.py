@@ -758,6 +758,21 @@ async def test_on_the_go_playlists_are_read_back_and_cleared_once_saved(tmp_path
     assert not [p for p in Database(str(dev.mount)).playlists if p.name.startswith("OTG")]
 
 
+async def test_playlists_a_sync_wrote_are_not_taken_for_deleted_on_the_ipod(tmp_path):
+    """the iPod cannot edit them: the reverse sync sees them as written, without a warning"""
+    from syncmusic.core.models import ReverseReport
+    from syncmusic.core.playlist_reverse import push_playlists
+
+    dev = _dev(tmp_path)
+    manifest, refs = await _sync(dev, tmp_path, [("Група крові", "Скрябін"), ("Зозуля", "Скрябін")])
+    manifest.playlists = ["Найкраще"]
+    manifest.playlist_refs = {"Найкраще": [item.track.ref.key() for item, _ in reversed(refs)]}
+    assert await dev.read_playlists(manifest) == {"Найкраще": [r.path for _, r in reversed(refs)]}
+    report = ReverseReport()
+    assert not await push_playlists(dev, manifest, {}, report)
+    assert report.warnings == []
+
+
 async def test_format_passes_the_registered_identity_to_the_guard(tmp_path, monkeypatch):
     """a stale block path pointing at another iPod: mkfs and mount are checked against this iPod's serial,
     so the guard refuses the other disk instead of formatting it."""

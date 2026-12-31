@@ -5,6 +5,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- iPod: every sync warned that each playlist it had written "was deleted on the device", because only the On-The-Go playlists were read back. The others now count as written, since the iPod cannot edit them.
+
 ## [0.2.7] - 2026-12-26
 
 ### Added
